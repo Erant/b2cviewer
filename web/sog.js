@@ -122,13 +122,15 @@ export async function parseSog(files, decode = decodeWebpGL) {
 
   // b2cgltf's web subject: the binding in the SOG's splat order, and the rig (skeleton, skin, cage) as a .glb
   const B = meta.b2c;
-  if (B.version !== 1) throw new Error(`b2c web subject version ${B.version} is not supported (this viewer reads 1)`);
+  // version 2: a cage past uint16 faces (a rigged face's); the face index's third byte is the upper offset's alpha
+  if (B.version !== 1 && B.version !== 2) throw new Error(`b2c web subject version ${B.version} is not supported (this viewer reads 1 and 2)`);
+  const wide = B.version === 2, unbound = wide ? 0xffffff : 0xffff;
   const [bf, bl, bu] = await Promise.all([img(B.binding.face.file), img(B.binding.offset.files[0]), img(B.binding.offset.files[1])]);
   const face = new Int32Array(n), bary = new Float32Array(n * 2), offset = new Float32Array(n * 3);
   const { mins: omin, maxs: omax } = B.binding.offset;
   for (let i = 0; i < n; i++) {
-    const p = i * 4, f = bf.data[p] | (bf.data[p + 1] << 8);
-    face[i] = f === 0xffff ? -1 : f;
+    const p = i * 4, f = bf.data[p] | (bf.data[p + 1] << 8) | (wide ? bu.data[p + 3] << 16 : 0);
+    face[i] = f === unbound ? -1 : f;
     bary[i * 2] = bf.data[p + 2] / 255; bary[i * 2 + 1] = bf.data[p + 3] / 255;
     for (let k = 0; k < 3; k++) offset[i * 3 + k] = omin[k] + (omax[k] - omin[k]) * (((bu.data[p + k] << 8) | bl.data[p + k]) / 65535);
   }
