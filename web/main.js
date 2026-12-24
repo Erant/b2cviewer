@@ -332,6 +332,7 @@ async function init() {
   if (+q.get('crease') > 0) { $('crease').checked = true; $('creaseR').value = +q.get('crease'); }   // ?crease=0.04&creasefade=0.02
   if (q.has('creasefade')) $('creaseW').value = +q.get('creasefade');
   if (q.has('light')) try { setLightPanel(JSON.parse(q.get('light'))); } catch { status('?light= is not JSON; ignored', true); }
+  if (q.get('panel') === '0') $('collapse').click();   // a host page's small frame (b2crunner's Animate tab)
   fillSubjects(q.get('subject') || (rigged[0] || subs[0]).name);
   fillClips(q.get('clip') ?? undefined);
   status(`${subs.length} subjects (${rigged.length} rigged) under ${S.index.root}`);
